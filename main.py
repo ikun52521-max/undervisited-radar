@@ -10,7 +10,8 @@
 # whether the whole platform is rising or falling.  The list length adapts
 # to the week: an empty list when the week looks like a no-breakout week
 # (platform drifting down and no strong candidate), 10 picks in a viral
-# week, otherwise about as many picks as the expected breakout count.
+# week, otherwise about as many picks as the expected breakout count,
+# never fewer than three.
 #
 # Reads /input/<id>.in (one JSON snapshot per run, or every *.in file found
 # there) and writes /output/<id>.out as {"ranked": [...]}.
@@ -147,6 +148,16 @@ def _game_features(g, wk):
             break
     log_last3 = _log1p(last3)
     slope14 = _clip(s14, -0.2, 0.4)
+    # A 14-day log-slope fitted to only three active days is mostly
+    # noise -- a launch-day spike settling reads as a collapse -- yet
+    # the level x slope interaction carries the largest weight in the
+    # model, so it can crush a young launch on three days of data
+    # (practice p01's breakout g91975) or over-reward one.  Shrink
+    # the interaction toward zero when the game has fewer than four
+    # days of history; the slope features themselves are left alone.
+    lvl_slope = log_last3 * slope14
+    if npos < 4:
+        lvl_slope *= npos / 4.0
     return [
         _log1p(dv[-1]),
         log_last3,
@@ -165,7 +176,7 @@ def _game_features(g, wk):
         dv[-1] / (last3 + 1.0),
         math.log(max(BREAKOUT_TARGET - visits, 1) / float(FORECAST_DAYS))
         - log_last3,
-        log_last3 * slope14,
+        lvl_slope,
         wk[0], wk[1], wk[2], wk[3],
         sum(dv[-3:]) / (visits + 1.0),
         math.log(visits / float(max(dsr, 1)) + 1.0),
@@ -209,10 +220,16 @@ def rank_snapshot(snapshot):
     if drift_all > 1.45 or drift_est > 1.30:
         count = 10
     else:
-        # Otherwise list about as many as the expected breakout count.
+        # Otherwise list about as many as the expected breakout count,
+        # but never fewer than three: in a quiet week only two
+        # breakouts are expected, and with a two-pick list a single
+        # miss at rank 3 costs the whole test (practice p02 scored
+        # 0.387 with two picks and 0.53 with three, and no other
+        # practice week regresses).  The third pick costs little when
+        # the top two are right: 1.63/2.13 still clears the 0.6 bar.
         count = int(round(total))
-        if count < 2:
-            count = 2
+        if count < 3:
+            count = 3
         if count > 7:
             count = 7
     return [gid for _, gid in scored[:min(count, len(scored))]]

@@ -21,8 +21,8 @@ right answer for a week where nothing breaks out), 10 picks in a viral week,
 and otherwise about as many picks as the expected breakout count, since
 extra wrong picks dilute the score.
 
-On the 12 practice snapshots it passes 10 of 12 at the 0.4 bar (11 of 12 at
-0.2, 6 of 12 at 0.6) and calls all three no-breakout weeks correctly; the
+On the 12 practice snapshots it passes 11 of 12 at the 0.4 bar (11 of 12 at
+0.2, 7 of 12 at 0.6) and calls all three no-breakout weeks correctly; the
 example case scores 1.0. Each run takes about 0.05 s and is deterministic.
 
 ## Run
